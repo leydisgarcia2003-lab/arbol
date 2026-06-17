@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Bosque del Saber - Sistema Interconectado</title>
+    <style>
+        :root {
+            --wood: #5d4037;
+            --leaf-young: #81c784;
+            --leaf-mature: #2e7d32;
+            --water-blue: #0288d1;
+            --bg-color: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 { color: #1b5e20; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+
+        /* Contenedor de pantallas divididas */
+        .split-screen {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        @media (min-width: 900px) {
+            .split-screen { grid-template-columns: 1fr 1fr; }
+        }
+
+        .panel {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            border: 2px solid #e0e0e0;
+        }
+
+        .panel-profesor { border-top: 8px solid #d32f2f; }
+        .panel-estudiante { border-top: 8px solid #2e7d32; }
+
+        h2 { margin-top: 0; display: flex; align-items: center; gap: 10px; color: #37474f; }
+
+        /* Estilos Profesor */
+        .student-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #eee;
+        }
+        .student-info { font-weight: bold; }
+        
+        /* Botones */
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-activate { background: #ff9800; color: white; }
+        .btn-activate.active { background: #4caf50; }
+        .btn-water { background: var(--water-blue); color: white; width: 100%; padding: 12px; font-size: 16px; margin-top: 15px;}
+        .btn-water:disabled { background: #b0bec5; cursor: not-allowed; }
+
+        /* Alertas de Estado */
+        .status-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        .status-blocked { background: #ffebee; color: #c62828; }
+        .status-allowed { background: #e8f5e9; color: #2e7d32; animation: pulse 1.5s infinite; }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* --- DISEÑO REALISTA DEL ÁRBOL EN CSS --- */
+        .tree-container {
+            height: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            margin: 25px 0;
+            position: relative;
+        }
+
+        /* Base / Maceta de arcilla */
+        .pot {
+            width: 80px;
+            height: 50px;
+            background: linear-gradient(135deg, #a1887f 0%, #8d6e63 100%);
+            border-radius: 0 0 12px 12px;
+            border-top: 4px solid #6d4c41;
+            z-index: 10;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Tronco orgánico */
+        .trunk {
+            width: 16px;
+            height: 0px; /* Crece dinámicamente */
+            background: linear-gradient(90deg, #5d4037 0%, #4e342e 100%);
+            border-radius: 4px 4px 0 0;
+            position: relative;
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Ramas que brotan */
+        .branch {
+            position: absolute;
+            background: #4e342e;
+            height: 6px;
+            width: 0px;
+            border-radius: 3px;
+            transition: width 0.5s ease-in-out;
+        }
+        .branch.left { left: -25px; bottom: 50px; transform: rotate(-30deg); transform-origin: right; }
+        .branch.right { right: -25px; bottom: 80px; transform: rotate(30deg); transform-origin: left; }
+
+        /* Hojas realistas agrupadas */
+        .foliage {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, var(--leaf-young) 0%, var(--leaf-mature) 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: inset -10px -10px 0 rgba(0,0,0,0.05), 0 8px 15px rgba(46,125,50,0.2);
+            transition: transform 0.6s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Detalle de sub-hojas */
+        .foliage::before, .foliage::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+        .foliage::before { width: 70px; height: 70px; top: -30px; left: -10px; }
+        .foliage::after { width: 60px; height: 60px; top: -20px; right: -20px; }
+
+        /* REGLAS DE EVOLUCIÓN DEL ÁRBOL */
+        /* Estado Inicial: Semilla oculta */
+        .state-0 .trunk { height: 0px; }
+        .state-0 .foliage { transform: translateX(-50%) scale(0); }
+        
+        /* Estado 1: Brote */
+        .state-1 .trunk { height: 40px; width: 10px; }
+        .state-1 .foliage { transform: translateX(-50%) scale(0.4); top: -35px; }
+
+        /* Estado 2: Arbusto crece y ramas */
+        .state-2 .trunk { height: 90px; width: 14px; }
+        .state-2 .foliage { transform: translateX(-50%) scale(0.7); top: -50px; }
+        .state-2 .branch.left { width: 25px; }
+
+        /* Estado 3: Árbol Firme */
+        .state-3 .trunk { height: 140px; width: 18px; }
+        .state-3 .foliage { transform: translateX(-50%) scale(1.1); top: -70px; background: radial-gradient(circle, #4caf50 0%, #1b5e20 100%); }
+        .state-3 .branch.left { width: 30px; }
+        .state-3 .branch.right { width: 30px; }
+
+        /* Estado 4: Máximo esplendor */
+        .state-4 .trunk { height: 160px; width: 24px; }
+        .state-4 .foliage { transform: translateX(-50%) scale(1.4); top: -85px; }
+        .state-4 .branch.left { width: 35px; }
+        .state-4 .branch.right { width: 35px; }
+        
+        /* Insignia */
+        .badge-box {
+            display: none;
+            background: linear-gradient(135deg, #fff9c4 0%, #fbc02d 100%);
+            border: 3px double #f57f17;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-top: 15px;
+            color: #5d4037;
+            animation: pop 0.4s ease-out;
+        }
+        @keyframes pop { 0% {transform: scale(0.7);} 100% {transform: scale(1);} }
+    </style>
+</head>
+<body>
+
+    <h1>🌳 El Bosque del Saber: Panel Interconectado 🌳</h1>
+
+    <div class="split-screen">
+        
+        <div class="panel panel-profesor">
+            <h2>👨‍🏫 Panel de Control del Profesor</h2>
+            <p>Controla qué estudiantes tienen autorización para registrar participaciones y hacer crecer su árbol.</p>
+            <hr style="border: 1px solid #eee; margin-bottom: 20px;">
+            
+            <div class="student-row">
+                <div>
+                    <div class="student-info" id="prof-student-name">Estudiante: (Esperando registro...)</div>
+                    <div id="prof-status-text" style="font-size: 14px; color: #757575;">Estado: Desconectado</div>
+                </div>
+                <button class="btn btn-activate" id="btn-toggle-permit" onclick="togglePermission()" disabled>
+                    Permitir Riego
+                </button>
+            </div>
+            <p style="font-size: 13px; color: #666; font-style: italic;">
+                *Nota: Cuando el alumno participe en la clase real, haz clic en "Permitir Riego" para desbloquear su pantalla.
+            </p>
+        </div>
+
+        <div class="panel panel-estudiante">
+            <h2>👶 Pantalla del Estudiante</h2>
+            
+            <div id="student-setup" style="margin-bottom: 15px;">
+                <label style="display:block; margin-bottom: 8px; font-weight: bold;">Introduce tu nombre para sembrar tu semilla:</label>
+                <input type="text" id="student-name-input" placeholder="Ej. Sofía Martínez" style="padding: 10px; width: 65%; border-radius: 6px; border: 1px solid #ccc;">
+                <button class="btn" style="background: #2e7d32; color:white;" onclick="studentRegister()">Entrar</button>
+            </div>
+
+            <div id="student-game" style="display: none;">
+                <h3 id="student-tree-title" style="margin: 0; color: #2e7d32;"></h3>
+                
+                <div id="student-status-badge"></div>
+
+                <div class="tree-container state-0" id="visual-tree">
+                    <div class="foliage" id="tree-fruits"></div>
+                    <div class="trunk">
+                        <div class="branch left"></div>
+                        <div class="branch right"></div>
+                    </div>
+                    <div class="pot"></div>
+                </div>
+
+                <div style="background: #f1f8e9; padding: 10px; border-radius: 8px; margin-bottom: 10px;">
+                    Nivel actual: <strong id="txt-level">0 (Semilla)</strong><br>
+                    Gotas totales recibidas: <strong id="txt-drops">0</strong>
+                </div>
+
+                <button class="btn btn-water" id="btn-student-water" onclick="irrigatePlant()" disabled>
+                    💦 Regar Árbol con 1 Gota
+                </button>
+
+                <div class="badge-box" id="student-badge">
+                    🏆 ¡INSIGNIA LOGRADA: GRAN SEMBRADOR! 🏆
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ESTADO GLOBAL COMPARTIDO (Simula la Base de Datos en tiempo real)
+        let gameState = {
+            studentName: "",
+            isPermittedByTeacher: false,
+            waterDropsSpent: 0,
+            currentLevel: 0
+        };
+
+        // LÓGICA DEL ESTUDIANTE: Registrarse
+        function studentRegister() {
+            const nameInput = document.getElementById('student-name-input').value.trim();
+            if(!nameInput) {
+                alert("Por favor introduce tu nombre.");
+                return;
+            }
+
+            gameState.studentName = nameInput;
+
+            // Cambiar vista Alumno
+            document.getElementById('student-setup').style.display = 'none';
+            document.getElementById('student-game').style.display = 'block';
+            document.getElementById('student-tree-title').innerText = `El Árbol de ${gameState.studentName}`;
+            
+            // Actualizar vista Profesor
+            document.getElementById('prof-student-name').innerText = `Estudiante: ${gameState.studentName}`;
+            document.getElementById('prof-status-text').innerText = "Estado: En línea (Esperando acción)";
+            document.getElementById('btn-toggle-permit').disabled = false;
+
+            syncSystem();
+        }
+
+        // LÓGICA DEL PROFESOR: Activar / Desactivar Permiso
+        function togglePermission() {
+            // Cambiamos el interruptor
+            gameState.isPermittedByTeacher = !gameState.isPermittedByTeacher;
+            syncSystem();
+        }
+
+        // LÓGICA DEL ESTUDIANTE: Regar la planta si está autorizado
+        function irrigatePlant() {
+            if(!gameState.isPermittedByTeacher) return;
+
+            gameState.waterDropsSpent += 1;
+            
+            // Calcular evolución según las gotas gastadas
+            if(gameState.waterDropsSpent >= 15) {
+                gameState.currentLevel = 4; // Árbol Gigante + Flores
+            } else if(gameState.waterDropsSpent >= 8) {
+                gameState.currentLevel = 3; // Árbol Joven
+            } else if(gameState.waterDropsSpent >= 3) {
+                gameState.currentLevel = 2; // Arbusto
+            } else if(gameState.waterDropsSpent >= 1) {
+                gameState.currentLevel = 1; // Brote inicial
+            }
+
+            // Una vez que el alumno riega una vez, el profesor debe volver a activar el permiso para la siguiente participación
+            gameState.isPermittedByTeacher = false; 
+            
+            syncSystem();
+        }
+
+        // FUNCIÓN DE SINCRONIZACIÓN (Hace el papel del "Servidor / Enlace")
+        function syncSystem() {
+            // 1. Sincronizar UI del Profesor
+            const profBtn = document.getElementById('btn-toggle-permit');
+            const profStatus = document.getElementById('prof-status-text');
+            
+            if(gameState.isPermittedByTeacher) {
+                profBtn.innerText = "🔒 Bloquear Riego";
+                profBtn.className = "btn btn-activate active";
+                profStatus.innerText = "Estado: ¡Participación Activa enviada!";
+                profStatus.style.color = "#2e7d32";
+            } else {
+                profBtn.innerText = "🔑 Activar Participación";
+                profBtn.className = "btn btn-activate";
+                profStatus.innerText = "Estado: Esperando que participe en clase";
+                profStatus.style.color = "#757575";
+            }
+
+            // 2. Sincronizar UI del Estudiante
+            const studBadge = document.getElementById('student-status-badge');
+            const studBtn = document.getElementById('btn-student-water');
+            
+            if(gameState.isPermittedByTeacher) {
+                studBadge.innerHTML = `<span class="status-pill status-allowed">✨ ¡El profesor activó tu participación! Ya puedes regar.</span>`;
+                studBtn.disabled = false;
+            } else {
+                studBadge.innerHTML = `<span class="status-pill status-blocked">⏳ Esperando turno. Atiende al profesor para participar.</span>`;
+                studBtn.disabled = true;
+            }
+
+            // Actualizar datos de crecimiento
+            document.getElementById('txt-drops').innerText = gameState.waterDropsSpent;
+            
+            const txtLevel = document.getElementById('txt-level');
+            const treeVisual = document.getElementById('visual-tree');
+            const fruits = document.getElementById('tree-fruits');
+
+            // Modificar clases del árbol y textos
+            treeVisual.className = `tree-container state-${gameState.currentLevel}`;
+            
+            if(gameState.currentLevel === 0) txtLevel.innerText = "0 (Semilla en la tierra)";
+            if(gameState.currentLevel === 1) txtLevel.innerText = "1 (¡Ha brotado una hojita!)";
+            if(gameState.currentLevel === 2) txtLevel.innerText = "2 (Pequeño Arbusto)";
+            if(gameState.currentLevel === 3) txtLevel.innerText = "3 (Árbol Firme)";
+            if(gameState.currentLevel === 4) {
+                txtLevel.innerText = "4 (¡Gran Guardián del Bosque!)";
+                fruits.innerText = "🌸🍎🌸"; // Aparecen frutos reales en la copa
+                document.getElementById('student-badge').style.display = "block"; // Desbloquea la insignia del ganador
+            }
+        }
+    </script>
+</body>
+</html>
